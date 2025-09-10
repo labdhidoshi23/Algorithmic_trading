@@ -1,0 +1,199 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Dashboard - NIFTY Trading RL{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-4">💰 Trading Dashboard</h1>
+    </div>
+</div>
+<!-- Model Validation Status -->
+<div class="alert alert-{{ data.model_validation.overfitting_color }} mb-4" role="alert">
+    <div class="row">
+        <div class="col-md-3">
+            <strong>📈 Test Return:</strong> {{ data.model_validation.test_return|floatformat:1 }}%
+        </div>
+        <div class="col-md-3">
+            <strong>📊 Train vs Test Gap:</strong> {{ data.model_validation.performance_gap|floatformat:1 }}%
+        </div>
+
+    </div>
+</div>
+
+<!-- Trading Overview Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">AMOUNT TRADED</div>
+                <h2 class="metric-value text-primary">₹{{ data.amount_traded|floatformat:0 }}</h2>
+                <small class="text-muted">📈 High Volume</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">TOTAL TRADES</div>
+                <h2 class="metric-value text-info">{{ data.total_trades }}</h2>
+                <small class="text-muted">🎯 Active Trading</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">NET P&L</div>
+                <h2 class="metric-value {% if data.net_pnl > 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if data.net_pnl > 0 %}+{% endif %}₹{{ data.net_pnl|floatformat:0 }}
+                </h2>
+                <small class="text-muted">
+                    {% if data.net_pnl > 0 %}🟢 Profitable{% else %}🔴 Loss{% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Distribution -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">🎯 Action Distribution</h5>
+    </div>
+    <div class="action-section">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <h6>🟢 BUY ACTIONS: {{ data.actions.buy }} trades ({{ data.action_percentages.buy }}%)</h6>
+                <div class="progress progress-bar-custom">
+                    <div class="progress-bar bg-success" style="width: {{ data.action_percentages.buy }}%"></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <h6>🔴 SELL ACTIONS: {{ data.actions.sell }} trades ({{ data.action_percentages.sell }}%)</h6>
+                <div class="progress progress-bar-custom">
+                    <div class="progress-bar bg-danger" style="width: {{ data.action_percentages.sell }}%"></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <h6>🟡 HOLD ACTIONS: {{ data.actions.hold }} trades ({{ data.action_percentages.hold }}%)</h6>
+                <div class="progress progress-bar-custom">
+                    <div class="progress-bar bg-warning" style="width: {{ data.action_percentages.hold }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- P&L Performance Chart -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">📈 P&L Performance Over Time</h5>
+    </div>
+    <div class="card-body">
+        <div class="chart-container">
+            <canvas id="pnlChart"></canvas>
+        </div>
+        
+        <!-- Key Stats -->
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Max Profit:</strong><br>
+                        <span class="status-positive">₹{{ data.max_profit|floatformat:0 }}</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Max Loss:</strong><br>
+                        <span class="status-negative">₹{{ data.max_loss|floatformat:0 }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Best Month:</strong><br>
+                        <span class="status-positive">{{ data.best_month }}</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Worst Month:</strong><br>
+                        <span class="status-negative">{{ data.worst_month }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation to Analysis -->
+<div class="text-center">
+    <a href="{% url 'analysis' %}" class="btn btn-primary btn-lg">
+        📊 View Detailed Analysis
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// P&L Chart
+const ctx = document.getElementById('pnlChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ data.pnl_months|safe }},
+        datasets: [{
+            label: 'P&L (₹)',
+            data: {{ data.pnl_history|safe }},
+            borderColor: '#28a745',
+            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#28a745',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Profit & Loss Over Time',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                }
+            },
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: false,
+                ticks: {
+                    callback: function(value) {
+                        return '₹' + value.toLocaleString();
+                    }
+                },
+                grid: {
+                    color: 'rgba(0,0,0,0.1)'
+                }
+            },
+            x: {
+                grid: {
+                    color: 'rgba(0,0,0,0.1)'
+                }
+            }
+        },
+        interaction: {
+            intersect: false,
+            mode: 'index'
+        }
+    }
+});
+</script>
+{% endblock %}

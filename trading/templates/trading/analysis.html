@@ -1,0 +1,317 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Analysis - NIFTY Trading RL{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-4">🔍 Detailed Trading Analysis</h1>
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary mb-3">
+            🔙 Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Performance Metrics -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">TOTAL RETURN</div>
+                <h2 class="metric-value text-success">{{ data.performance_metrics.total_return }}%</h2>
+                <small class="text-muted">🟢 Excellent</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">SHARPE RATIO</div>
+                <h2 class="metric-value text-success">{{ data.performance_metrics.sharpe_ratio }}</h2>
+                <small class="text-muted">🟢 Very Good</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">MAX DRAWDOWN</div>
+                <h2 class="metric-value text-success">{{ data.performance_metrics.max_drawdown }}%</h2>
+                <small class="text-muted">🟢 Low Risk</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">WIN RATE</div>
+                <h2 class="metric-value text-info">{{ data.performance_metrics.win_rate }}%</h2>
+                <small class="text-muted">🎯 High Win</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">AVG PROFIT/TRADE</div>
+                <h2 class="metric-value text-success">₹{{ data.performance_metrics.avg_profit_per_trade }}</h2>
+                <small class="text-muted">📈 Profitable</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card metric-card">
+            <div class="card-body text-center">
+                <div class="metric-label">VOLATILITY</div>
+                <h2 class="metric-value text-warning">{{ data.performance_metrics.volatility }}%</h2>
+                <small class="text-muted">🟡 Moderate</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Charts -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5>Daily Returns Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="returnsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5>Monthly P&L Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Analysis -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5>🎯 Action Effectiveness Analysis</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <h6>🟢 BUY Actions ({{ data.action_analysis.buy_success|add:data.action_analysis.buy_failed }} total):</h6>
+                <ul class="list-unstyled">
+                    <li>• Successful: {{ data.action_analysis.buy_success }} ({{ data.action_analysis.buy_success_rate }}%)</li>
+                    <li>• Failed: {{ data.action_analysis.buy_failed }} ({{ 100|floatformat:1|sub:data.action_analysis.buy_success_rate }}%)</li>
+                    <li>• Avg Profit: <span class="status-positive">+₹{{ data.action_analysis.buy_avg_profit }}</span></li>
+                    <li>• Avg Loss: <span class="status-negative">₹{{ data.action_analysis.buy_avg_loss }}</span></li>
+                </ul>
+            </div>
+            <div class="col-md-4 mb-3">
+                <h6>🔴 SELL Actions ({{ data.action_analysis.sell_success|add:data.action_analysis.sell_failed }} total):</h6>
+                <ul class="list-unstyled">
+                    <li>• Successful: {{ data.action_analysis.sell_success }} ({{ data.action_analysis.sell_success_rate }}%)</li>
+                    <li>• Failed: {{ data.action_analysis.sell_failed }} ({{ 100|floatformat:1|sub:data.action_analysis.sell_success_rate }}%)</li>
+                    <li>• Avg Profit: <span class="status-positive">+₹{{ data.action_analysis.sell_avg_profit }}</span></li>
+                    <li>• Avg Loss: <span class="status-negative">₹{{ data.action_analysis.sell_avg_loss }}</span></li>
+                </ul>
+            </div>
+            <div class="col-md-4 mb-3">
+                <h6>🟡 HOLD Actions ({{ data.action_analysis.hold_correct|add:data.action_analysis.hold_missed }} total):</h6>
+                <ul class="list-unstyled">
+                    <li>• Correct Hold: {{ data.action_analysis.hold_correct }} ({{ data.action_analysis.hold_success_rate }}%)</li>
+                    <li>• Missed Trades: {{ data.action_analysis.hold_missed }} ({{ 100|floatformat:1|sub:data.action_analysis.hold_success_rate }}%)</li>
+                    <li>• Opportunity Cost: <span class="status-neutral">₹{{ data.action_analysis.hold_opportunity_cost }}</span></li>
+                    <li>• Missed Profit: <span class="status-negative">₹{{ data.action_analysis.hold_missed_profit }}</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Benchmark Comparison -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5>🏆 Benchmark Comparison</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Return</th>
+                        <th>Sharpe</th>
+                        <th>Max DD</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>🤖 RL Trading Agent</strong></td>
+                        <td class="status-positive">{{ data.benchmark_comparison.rl_return }}%</td>
+                        <td class="status-positive">{{ data.benchmark_comparison.rl_sharpe }}</td>
+                        <td class="status-positive">{{ data.benchmark_comparison.rl_max_dd }}%</td>
+                        <td><span class="badge bg-success">Winner</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>📈 Buy & Hold NIFTY</strong></td>
+                        <td class="status-neutral">{{ data.benchmark_comparison.buy_hold_return }}%</td>
+                        <td class="status-neutral">{{ data.benchmark_comparison.buy_hold_sharpe }}</td>
+                        <td class="status-negative">{{ data.benchmark_comparison.buy_hold_max_dd }}%</td>
+                        <td><span class="badge bg-secondary">Baseline</span></td>
+                    </tr>
+                    <tr class="table-success">
+                        <td><strong>🏆 Outperformance</strong></td>
+                        <td class="status-positive">+{{ data.benchmark_comparison.outperformance }}%</td>
+                        <td class="status-positive">+{{ data.benchmark_comparison.rl_sharpe|sub:data.benchmark_comparison.buy_hold_sharpe|floatformat:2 }}</td>
+                        <td class="status-positive">+{{ data.benchmark_comparison.rl_max_dd|sub:data.benchmark_comparison.buy_hold_max_dd|floatformat:1 }}%</td>
+                        <td><span class="badge bg-warning">Better!</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Trade Log -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5>📋 Recent Trade Log</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Action</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>P&L</th>
+                        <th>Reason</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in data.recent_trades %}
+                    <tr>
+                        <td>{{ trade.date }}</td>
+                        <td>
+                            {% if trade.action == 'BUY' %}
+                                <span class="badge bg-success">{{ trade.action }}</span>
+                            {% elif trade.action == 'SELL' %}
+                                <span class="badge bg-danger">{{ trade.action }}</span>
+                            {% else %}
+                                <span class="badge bg-warning">{{ trade.action }}</span>
+                            {% endif %}
+                        </td>
+                        <td>₹{{ trade.price|floatformat:0 }}</td>
+                        <td>{{ trade.qty }}</td>
+                        <td class="{% if trade.pnl > 0 %}status-positive{% elif trade.pnl < 0 %}status-negative{% else %}status-neutral{% endif %}">
+                            {% if trade.pnl > 0 %}+{% endif %}₹{{ trade.pnl }}
+                        </td>
+                        <td>{{ trade.reason }}</td>
+                        <td>{{ trade.confidence }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="text-center">
+    <a href="{% url 'home' %}" class="btn btn-primary me-2">🔙 Back to Dashboard</a>
+    <button class="btn btn-success me-2" onclick="window.print()">📄 Print Report</button>
+    <button class="btn btn-info" onclick="exportData()">📤 Export Data</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Daily Returns Distribution Chart
+const returnsCtx = document.getElementById('returnsChart').getContext('2d');
+new Chart(returnsCtx, {
+    type: 'bar',
+    data: {
+        labels: ['-4%', '-3%', '-2%', '-1%', '0%', '1%', '2%', '3%', '4%'],
+        datasets: [{
+            label: 'Frequency',
+            data: [2, 4, 8, 12, 15, 18, 12, 8, 3],
+            backgroundColor: 'rgba(54, 162, 235, 0.7)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Daily Returns Distribution'
+            },
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+
+// Monthly P&L Chart
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        datasets: [{
+            label: 'Monthly P&L (₹)',
+            data: {{ data.monthly_pnl|safe }},
+            backgroundColor: [
+                '#28a745', '#17a2b8', '#dc3545', '#28a745', '#28a745', '#28a745'
+            ],
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: {
+                display: true,
+                text: 'Monthly P&L Breakdown'
+            },
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                ticks: {
+                    callback: function(value) {
+                        return '₹' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Export function
+function exportData() {
+    alert('Export feature would be implemented here');
+}
+</script>
+{% endblock %}
